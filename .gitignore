@@ -11,3 +11,4 @@ __pycache__/
 # Private research and skill tooling: kept out of the public repository (own local repo in replica/).
 replica/
 .agents/
+/media/
