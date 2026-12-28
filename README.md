@@ -14,6 +14,8 @@
   &nbsp;·&nbsp;
   <a href="https://opivankristovi.github.io/3dparter/#/welcome">What it is</a>
   &nbsp;·&nbsp;
+  <a href="docs/tutorials/README.md">Tutorials</a>
+  &nbsp;·&nbsp;
   <a href="https://github.com/opivankristovi/3dparter/issues">Report a problem</a>
 </p>
 
@@ -63,6 +65,8 @@ Hobby CAD usually comes with a business price tag, a sign-up wall before you can
 3. **Finish sketch**, press **E**, type `10`, Enter. You have a box.
 4. Press **G**, click an edge, type `2`, Enter. Rounded.
 5. **Export**, pick **STL**, and print it.
+
+Want more? The **[video tutorials](docs/tutorials/README.md)** take about a minute each: sketches that hold, hollow parts, variables, text, fixing an STL, a vase, patterns and lofts.
 
 Press **?** in the app for every keyboard shortcut, or **Ctrl+K** for the command palette.
 
