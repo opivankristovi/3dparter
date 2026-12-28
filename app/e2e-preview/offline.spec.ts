@@ -119,6 +119,24 @@ test('service worker takes control, then the app opens and models offline', asyn
   await expect(page.getByRole('tree', { name: 'History' }).getByRole('treeitem', { name: /Extrude 1/ })).toBeVisible()
 })
 
+// BUG-039: every page load used to overwrite the saved start page, so opening an image or a video on the site made
+// that file the app's offline start page.
+test('opening a file directly does not replace the offline start page', async ({ page, context }) => {
+  await page.goto('./')
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+  // One file the app saves for offline use, and one it does not.
+  for (const file of ['icon-192.png', 'social-card.png']) {
+    const res = await page.goto(`./${file}`)
+    expect(res?.headers()['content-type'], file).toContain('image/png')
+  }
+  await context.setOffline(true)
+  await page.goto('./')
+  await expect(page.getByRole('button', { name: 'New project' }).first()).toBeVisible()
+})
+
 test('terms and privacy pages render (online)', async ({ page }) => {
   await page.goto('./#/terms')
   await expect(page.getByRole('heading', { level: 1, name: 'Terms of use' })).toBeVisible()

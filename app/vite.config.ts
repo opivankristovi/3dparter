@@ -35,8 +35,9 @@ function precache(): Plugin {
         .sort()
       const hash = createHash('sha1')
       for (const f of list) hash.update(f).update(readFileSync(join(outDir, f)))
-      const version = hash.digest('hex').slice(0, 12)
       const template = readFileSync(new URL('./scripts/sw.template.js', import.meta.url), 'utf8')
+      hash.update(template) // a change to the worker alone also gets a fresh cache
+      const version = hash.digest('hex').slice(0, 12)
       const sw = template.replace('__VERSION__', version).replace('__PRECACHE__', JSON.stringify(['', ...list], null, 2))
       writeFileSync(join(outDir, 'sw.js'), sw)
       console.log(`precache-sw: ${list.length + 1} entries, version ${version}`)

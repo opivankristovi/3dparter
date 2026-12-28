@@ -31,16 +31,16 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+// The saved shell is only ever the one precached at install, never a page fetched later: a navigation can be to any file
+// on the site (an image, a video), and a newer index.html would name assets this version has not cached (BUG-039).
 async function networkFirstShell(request) {
-  const cache = await caches.open(CACHE)
   try {
-    const res = await Promise.race([
+    return await Promise.race([
       fetch(request),
       new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000)),
     ])
-    if (res.ok) cache.put(SHELL, res.clone())
-    return res
   } catch {
+    const cache = await caches.open(CACHE)
     return (await cache.match(SHELL, { ignoreVary: true })) ?? Response.error()
   }
 }
