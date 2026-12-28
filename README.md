@@ -18,8 +18,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/video/3dparter-ad.mp4"><img src="docs/video/3dparter-ad-preview.webp" alt="Video: a name tag is drawn, pulled into a solid, rounded, named, resized and cut in 3DParter, then printed layer by layer" width="720"></a><br>
-  <a href="docs/video/3dparter-ad.mp4">▶ Watch it with sound</a> (25 seconds, real app footage)
+  <a href="https://cdn.jsdelivr.net/gh/opivankristovi/3dparter@main/docs/video/3dparter-ad.mp4"><img src="docs/video/3dparter-ad-preview.webp" alt="Video: a name tag is drawn, pulled into a solid, rounded, named, resized and cut in 3DParter, then printed layer by layer" width="720"></a><br>
+  <a href="https://cdn.jsdelivr.net/gh/opivankristovi/3dparter@main/docs/video/3dparter-ad.mp4">▶ Watch it with sound</a> (25 seconds, real app footage)
 </p>
 
 ---
