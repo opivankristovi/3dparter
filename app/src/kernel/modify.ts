@@ -4,6 +4,7 @@
 import { cast, getOC, measureVolume, type AnyShape } from 'replicad'
 import type { BooleanMode, Vec3 } from '../doc/types'
 import { Scope, safeDelete, type BuiltBody } from './build'
+import { loftInside } from './loftShell'
 import { carryNames, type ShapeHistory } from './naming'
 
 export type BoolOp = Exclude<BooleanMode, 'new'>
@@ -334,12 +335,55 @@ function shellByCut(featureId: string, body: BuiltBody, removeFaces: AnyShape[],
   }
 }
 
+/** Shell for a plain loft whose offset OpenCascade cannot make: cuts out an inside worked out from its rulings. */
+function shellLoft(featureId: string, body: BuiltBody, removeFaces: AnyShape[], thickness: number): BuiltBody | null {
+  const inside = loftInside(featureId, body, removeFaces, thickness)
+  if (!inside) return null
+  const oc = getOC()
+  const scope = new Scope()
+  let result: AnyShape | null = null
+  try {
+    const cut = scope.track(new oc.BRepAlgoAPI_Cut())
+    const args = scope.track(new oc.NCollection_List_TopoDS_Shape())
+    const tools = scope.track(new oc.NCollection_List_TopoDS_Shape())
+    args.Append(body.shape.wrapped)
+    tools.Append(inside.shape.wrapped)
+    cut.SetArguments(args)
+    cut.SetTools(tools)
+    cut.SetNonDestructive(true)
+    cut.Build()
+    if (!cut.IsDone() || cut.HasErrors()) return null
+    result = singleSolid(cast(cut.Shape()), SHELL_FAIL)
+    const before = measureVolume(body.shape as never)
+    const after = measureVolume(result as never)
+    if (result.solids.length !== 1 || !isValid(result) || !(after > 1e-6) || after >= before - 1e-9) return null
+    const opened = new Set(removeFaces.map((f) => body.faceNames.get(f.hashCode)))
+    const rename = (n: string) => (opened.has(n) ? `${featureId}/rim/${n}` : n)
+    const names = carryNames({ featureId, algo: cut as never, sources: [body, inside], result, rename })
+    const done: BuiltBody = { shape: result, ...names }
+    result = null
+    return done
+  } catch {
+    return null
+  } finally {
+    safeDelete(result)
+    discard(inside)
+    scope.free()
+  }
+}
+
 /** Hollows `body` inwards to a wall `thickness`, opening `removeFaces` (live faces of the body). */
 export function shellBody(featureId: string, body: BuiltBody, removeFaces: AnyShape[], thickness: number): BuiltBody {
   try {
     return shellDirect(featureId, body, removeFaces, thickness)
   } catch (err) {
-    if (removeFaces.length === 0) throw err
+    // Last resort, so every shell that worked before still gives the same result.
+    const fallback = (reason: unknown): BuiltBody => {
+      const built = shellLoft(featureId, body, removeFaces, thickness)
+      if (!built) throw reason
+      return built
+    }
+    if (removeFaces.length === 0) return fallback(err)
     // OpenCascade cannot open a face that is tangent to a fillet; try the cut-away construction.
     try {
       const built = shellByCut(featureId, body, removeFaces, thickness)
@@ -351,7 +395,7 @@ export function shellBody(featureId: string, body: BuiltBody, removeFaces: AnySh
       }
       return built
     } catch (inner) {
-      throw inner instanceof Error && inner.message === SHELL_FAIL_OPEN ? inner : err
+      return fallback(inner instanceof Error && inner.message === SHELL_FAIL_OPEN ? inner : err)
     }
   }
 }
